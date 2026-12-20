@@ -1,70 +1,61 @@
 import os 
 import requests
 import time
-
-
 from dotenv import load_dotenv
 
-
 load_dotenv()
+key = os.getenv("API_KEY")
 
 
-api_key = os.getenv("GEMINI_API_KEY")
+url = "https://generativelanguage.googleapis.com/v1beta/interactions"
 
-
-print(len(api_key)) 
-
-
-url ="https://generativelanguage.googleapis.com/v1beta/interactions"
-
-headers =  {
-    "x-goog-api-key": api_key,
-    "Content-Type": "application/json",
-}
+headers = {"x-goog-api-key":key,
+          "Content-Type":"application/json"          
+ }
 
 last_id = ""
 
+def ask_llm(question,last_id):
+        answer = "answer not found"
+
+        body = {"model": "gemini-3.5-flash-lite",
+                "input": question
+        }
+
+        if last_id != "":
+             body["previous_interaction_id"] = last_id
+
+        tries = 0
+
+        while tries < 3:
+            response = requests.post(url, headers = headers, json=body)
+            data = response.json()
+            status = response.status_code
+            if status == 200:
+                answer = data["steps"][1]["content"][0]["text"]
+                
+                tries+=1
+                last_id = data["id"]
+                
+                break
+            elif status >= 500:
+                time.sleep(3)
+                tries+=1    
+            else:
+                print("the problem is from your end")
+                #print(status)
+                #print(data)
+                break  
+        return answer,last_id,status,tries 
 
 
+while True:
+        question = input("write your question type quit to end the chat : ")
+        if question == "quit":
+             break
+        answer, last_id,status,tries= ask_llm(question, last_id)
+        print(f"the code took: {tries} tries")
+        print(status)
+        print(answer)
 
 
-while True :
-    question = input("enter your quistion: ")
-    body = {
-    "model": "gemini-3.6-flash",
-    "input": question,
-   }
-    
-
-    if question == "quit":
-       break
-    if last_id != "":
-       body["previous_interaction_id"] = last_id
-
-    attempts = 0
-    while attempts < 3:
-        attempts +=1
-
-        response = requests.post(url, headers=headers, json=body)
-
-        status = response.status_code
-
-        print(f"tries: {attempts}, status: {status}")
-
-        if status == 200:
-
-          data = response.json()
-
-          last_id = data["id"]
-
-          answer = data["steps"][1]["content"][0]["text"]
-
-          print(answer)
-          break
-        elif status == 429 or status >= 500:
-          time.sleep(3)
-        else:
-          print("The problem is on the user side")
-          break
-
-print("Thank You")       
