@@ -15,7 +15,7 @@ headers = {"x-goog-api-key":key,
 
 last_id = ""
 
-def ask_llm(question,last_id):
+def ask_llm(question: str, last_id: str) -> tuple[str, str, int, int]:
         answer = "answer not found"
 
         body = {"model": "gemini-3.5-flash-lite",
