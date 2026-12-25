@@ -2,6 +2,7 @@ import os
 import requests
 import time
 from dotenv import load_dotenv
+from pydantic import BaseModel
 
 load_dotenv()
 key = os.getenv("API_KEY")
@@ -14,6 +15,9 @@ headers = {"x-goog-api-key":key,
  }
 
 last_id = ""
+
+class GeminiReply(BaseModel):
+     id:str
 
 def ask_llm(question: str, last_id: str) -> tuple[str, str, int, int]:
         answer = "answer not found"
@@ -32,10 +36,11 @@ def ask_llm(question: str, last_id: str) -> tuple[str, str, int, int]:
             data = response.json()
             status = response.status_code
             if status == 200:
+                reply = GeminiReply.model_validate(data)
                 answer = data["steps"][1]["content"][0]["text"]
                 
                 tries+=1
-                last_id = data["id"]
+                last_id = reply.id
                 
                 break
             elif status >= 500:
