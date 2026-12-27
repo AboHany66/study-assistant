@@ -18,6 +18,8 @@ last_id = ""
 
 class GeminiReply(BaseModel):
      id:str
+class GeminiAnswer(BaseModel):
+     text:str
 
 def ask_llm(question: str, last_id: str) -> tuple[str, str, int, int]:
         answer = "answer not found"
@@ -37,8 +39,8 @@ def ask_llm(question: str, last_id: str) -> tuple[str, str, int, int]:
             status = response.status_code
             if status == 200:
                 reply = GeminiReply.model_validate(data)
-                answer = data["steps"][1]["content"][0]["text"]
-                
+                ans=GeminiAnswer.model_validate(data["steps"][1]["content"][0])
+                answer=ans.text
                 tries+=1
                 last_id = reply.id
                 
